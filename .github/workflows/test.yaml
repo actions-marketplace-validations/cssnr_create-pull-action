@@ -1,0 +1,88 @@
+name: "Test"
+
+# actions-up-ignore-file
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: ["master"]
+    paths:
+      - ".github/workflows/test.yaml"
+      - "dist/**"
+      - "src/**"
+      - "package*.json"
+      - "requirements*.txt"
+      - "action.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  repository: smashedr/test4
+
+jobs:
+  test:
+    name: "Test"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Debug event.json"
+        if: ${{ !github.event.act }}
+        continue-on-error: true
+        run: cat "${GITHUB_EVENT_PATH}"
+      - name: "Debug CTX github"
+        if: ${{ !github.event.act }}
+        continue-on-error: true
+        env:
+          GITHUB_CTX: ${{ toJSON(github) }}
+        run: echo "$GITHUB_CTX"
+      - name: "Debug Environment"
+        if: ${{ !github.event.act }}
+        continue-on-error: true
+        run: env
+
+      - name: "Cleanup PR"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.TEST_PULL_TOKEN }}
+        run: |
+          pull="$(gh api /repos/${{ env.repository }}/pulls \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            --jq '.[0].number'
+          )"
+          [ -z "${pull}" ] && exit 0
+          echo "Closing PR: ${pull}"
+          gh api --method PATCH "/repos/${{ env.repository }}/pulls/${pull}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -f "state=closed" --silent
+          echo "Waiting 3 Seconds..."
+          sleep 3
+
+      - name: "Test Local Action"
+        id: test
+        uses: ./
+        with:
+          repository: ${{ env.repository }}
+          head: test1
+          #base: master
+          #title: Ralf Broke It
+          #body: Broken ${{ github.run_number }} times.
+          token: ${{ secrets.TEST_PULL_TOKEN }}
+
+      - name: "Validate Outputs"
+        if: ${{ !github.event.act }}
+        uses: cssnr/validate-outputs-action@master
+        with:
+          outputs: ${{ toJSON(steps.test.outputs) }}
+          data: |
+            pull:
+            html_url:
+            id:
+            number:

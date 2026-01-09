@@ -1,0 +1,42 @@
+# https://www.schemastore.org/github-action.json
+name: "Create Pull"
+description: "Easily create a Pull Request (PR) from a GitHub Action."
+author: "Shane"
+
+branding:
+  icon: "git-pull-request"
+  color: "blue"
+
+inputs:
+  repository:
+    description: "Repository owner/name"
+    default: ${{ github.repository }}
+  head:
+    description: "Head Branch"
+    required: true
+  base:
+    description: "Base Branch"
+  title:
+    description: "Pull Request Title"
+  body:
+    description: "Pull Request Body"
+  token:
+    description: "GitHub Token"
+    default: ${{ github.token }}
+  summary:
+    description: "Add Summary to Job"
+    default: "true"
+
+outputs:
+  pull:
+    description: "Pull Request JSON"
+  html_url:
+    description: "Pull Request HTML URL"
+  id:
+    description: "Pull Request ID"
+  number:
+    description: "Pull Request Number"
+
+runs:
+  using: "node24"
+  main: "dist/index.js"
