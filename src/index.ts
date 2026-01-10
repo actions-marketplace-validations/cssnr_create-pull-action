@@ -47,15 +47,17 @@ async function main() {
         const repository = await api.getRepository(data)
         data.base = repository.default_branch
     }
-    console.log('data:', data)
+    core.startGroup('Request data')
+    console.log(data)
+    core.endGroup() // data
 
     // Processing
     core.info('⌛ Creating Pull Request...')
     const pull = await api.createPull(data)
-    core.startGroup('pull')
+    core.startGroup('Response data')
     console.log(JSON.stringify(pull, null, 2))
     core.endGroup() // pull
-    core.info(`🚀 Pull Request Created: ${pull.number}`)
+    core.info(`🚀 Pull Request Created: ${pull.html_url}`)
 
     // Summary
     if (inputs.summary) {

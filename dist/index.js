@@ -31528,11 +31528,12 @@ class GitHub {
         this.octokit = githubExports.getOctokit(token);
     }
     async createPull(data) {
-        console.log('createPull:', data);
+        coreExports.debug(`createPull: ${JSON.stringify(data)}`);
         const response = await this.octokit.rest.pulls.create(data);
         return response.data;
     }
     async getRepository(data) {
+        coreExports.debug(`getRepository: ${JSON.stringify(data)}`);
         const response = await this.octokit.rest.repos.get(data);
         return response.data;
     }
@@ -31574,13 +31575,15 @@ async function main() {
         const repository = await api.getRepository(data);
         data.base = repository.default_branch;
     }
-    console.log('data:', data);
+    coreExports.startGroup('Request data');
+    console.log(data);
+    coreExports.endGroup();
     coreExports.info('⌛ Creating Pull Request...');
     const pull = await api.createPull(data);
-    coreExports.startGroup('pull');
+    coreExports.startGroup('Response data');
     console.log(JSON.stringify(pull, null, 2));
     coreExports.endGroup();
-    coreExports.info(`🚀 Pull Request Created: ${pull.number}`);
+    coreExports.info(`🚀 Pull Request Created: ${pull.html_url}`);
     if (inputs.summary) {
         coreExports.info('📝 Writing Job Summary');
         try {
